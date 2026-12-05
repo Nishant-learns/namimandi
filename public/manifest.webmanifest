@@ -1,7 +1,7 @@
 {
-  "name": "NamiMandi — Grain Moisture-to-Money & Parchi Auditor",
-  "short_name": "NamiMandi",
-  "description": "Offline-resilient AI decision assistant for Bihar grain farmers to compare selling wet vs drying first, detect hidden karda deductions, and audit trader slips.",
+  "name": "FasalLoop — Your Field Has a Memory",
+  "short_name": "FasalLoop",
+  "description": "AI-powered crop journey, visual health follow-up loop, farm expense ledger, and NamiMandi harvest intelligence for Bihar farmers.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F7F5EE",

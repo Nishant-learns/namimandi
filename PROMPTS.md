@@ -1,20 +1,14 @@
-# NamiMandi — Prompt Engineering & AI Architecture
+# FasalLoop — Prompt Engineering & AI Boundaries
 
-NamiMandi enforces a strict **Deterministic-vs-AI Separation of Concerns** so large language models never hallucinate rupee arithmetic or invent market figures.
+FasalLoop pairs deterministic rules and accounting (`src/lib/moistureMath.js`, `src/lib/fasalStorage.js`) with **Gemini 2.5 Flash** (`api/_gemini.js` with automatic fallback to `gemini-2.5-flash-lite` and `gemini-2.0-flash` on `503`/`429` spikes).
 
-## Architectural Boundary
+## Serverless Endpoints & Strict Guardrails
 
-| Responsibility | Engine | Reason |
-| :--- | :--- | :--- |
-| Water-shrinkage physics ($W_f = W_i \times \frac{100 - M_i}{100 - M_f}$), *karda* bag cuts, break-even dry price, net take-home cash, and sensitivity curve | **Deterministic JavaScript Engine** (`src/lib/moistureMath.js`) | Zero arithmetic hallucination; executes at 0 Kbps offline; 100% unit-tested (`npm test`). |
-| Unstructured Hinglish/English buyer quote parsing, handwritten *parchi* (sale slip) Vision OCR, missing-term detection | **Gemini 2.5 Flash** (`api/parse-offer.js`) + 0-Kbps Regex Fallback (`src/lib/offlineHeuristic.js`) | Handles messy real-world trader phrasing and handwritten slips without forcing farmers into rigid forms. |
-| Grounded negotiation checklist & storage action plan | **Gemini 2.5 Flash** (`api/explain-decision.js`) + Deterministic Fallback | Translates verified ledger numbers into clear, actionable buyer questions. |
-
----
-
-## Guardrails Built Into Every Prompt
-
-1. **Strict JSON Output (`responseMimeType: "application/json"`):** Eliminates fragile text parsing.
-2. **No Numeric Invention:** Both system prompts explicitly forbid inventing missing prices/weights (`null` when unstated) or recalculating rupee totals.
-3. **No Visual Moisture Guessing:** `api/parse-offer.js` explicitly prohibits estimating grain moisture % from crop photos—moisture % is only extracted if explicitly written on a slip or stated as a meter reading.
-4. **English Evaluation Compliance:** All UI copy, extracted summaries, and decision briefs are generated in clear English.
+1. **`POST /api/parse-journal`**
+   - Extracts `{ eventType, title, notes, costINR, expenseCategory, suggestedStage }` from English/Hinglish voice or text notes.
+   - Never invents unstated costs; returns an editable draft for farmer confirmation.
+2. **`POST /api/health-case`**
+   - **Initial mode:** Inspects up to 3 crop photos + notes. Explicitly forbidden from claiming lab-confirmed diagnoses, inventing confidence scores, or prescribing chemical dosages.
+   - **Compare mode:** Compares Initial vs. Follow-Up photographs + recorded intervention. Outputs `{ trend, comparisonSummary, visibleChanges, nextQuestions }` while explicitly noting visual comparison is not proof of causation.
+3. **`POST /api/parse-offer` & `POST /api/explain-decision`**
+   - Audits trader quotes and handwritten *parchi* slips, detects hidden *karda* bag cuts, and explains pre-computed deterministic NamiMandi cash comparisons without recalculating rupee figures.

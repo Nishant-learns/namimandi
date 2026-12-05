@@ -109,3 +109,37 @@ export function buildOfflineDecisionBrief(analysis) {
     ],
   };
 }
+
+export function parseJournalOfflineHeuristic(text = '') {
+  const clean = text.toLowerCase();
+  const costMatch = clean.match(/(?:rs\.?|₹|spent|cost)\s*(\d{2,6})/) || clean.match(/(\d{2,6})\s*(?:rs|rupees|inr)/);
+  const costINR = costMatch ? Number(costMatch[1]) : null;
+
+  let expenseCategory = null;
+  if (clean.includes('seed') || clean.includes('beej')) expenseCategory = 'Seeds';
+  else if (clean.includes('urea') || clean.includes('dap') || clean.includes('fertil')) expenseCategory = 'Fertiliser';
+  else if (clean.includes('irrigat') || clean.includes('water') || clean.includes('diesel') || clean.includes('pump')) expenseCategory = 'Irrigation';
+  else if (clean.includes('labour') || clean.includes('weeding')) expenseCategory = 'Labour';
+  else if (clean.includes('spray') || clean.includes('pesticide') || clean.includes('fungicide')) expenseCategory = 'Crop Care';
+  else if (costINR) expenseCategory = 'Other';
+
+  let eventType = 'activity';
+  if (clean.includes('spot') || clean.includes('yellow') || clean.includes('pest') || clean.includes('worm') || clean.includes('blight')) {
+    eventType = 'health_observation';
+  } else if (clean.includes('harvest') || clean.includes('sold') || clean.includes('yield')) {
+    eventType = 'harvest';
+  } else if (costINR) {
+    eventType = 'expense';
+  }
+
+  return {
+    source: 'offline-heuristic',
+    eventType,
+    title: eventType === 'health_observation' ? 'Field Health Note' : expenseCategory ? `${expenseCategory} Activity` : 'Field Update',
+    notes: text.trim(),
+    costINR,
+    expenseCategory,
+    suggestedStage: null,
+  };
+}
+
