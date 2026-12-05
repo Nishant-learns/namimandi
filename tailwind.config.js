@@ -12,6 +12,7 @@ export default {
           forest: '#143325',
           forestSoft: '#1E4A36',
           gold: '#C98A12',
+          goldBright: '#F2B830',
           goldBg: '#FDF6E2',
           terracotta: '#B54321',
           terracottaBg: '#FCEEE9',

@@ -10,6 +10,7 @@ import {
   Sparkles,
   WifiOff,
   ArrowDownToLine,
+  Loader2,
 } from 'lucide-react';
 import { compressImageFile, generateSampleParchiDataUrl } from '../lib/sampleParchi.js';
 import { parseOfferOfflineHeuristic } from '../lib/offlineHeuristic.js';
@@ -18,6 +19,19 @@ const SAMPLE_QUOTES = [
   'Trader Ramesh in Katihar offering Rs 2220/qtl as-is for 20 qtl maize at 20% moisture, or Rs 2560/qtl if dried to 14%. Asking 1.5 kg karda per 50 kg bag. Tempo bhada Rs 800, sukhai Rs 30/qtl.',
   'Gulabbagh buyer quoting Rs 2490/qtl for dry maize at 14% moisture on 25 quintals, current moisture 21%, 1 kg karda cut, transport Rs 1500.',
 ];
+
+function formatExtractedTags(fields = {}) {
+  const tags = [];
+  if (fields.initialWeightQ != null) tags.push(`Lot: ${fields.initialWeightQ} qtl`);
+  if (fields.initialMoisture != null) tags.push(`Wet: ${fields.initialMoisture}%`);
+  if (fields.targetMoisture != null) tags.push(`Target: ${fields.targetMoisture}%`);
+  if (fields.wetPricePerQ != null) tags.push(`Wet Rate: ₹${fields.wetPricePerQ}/qtl`);
+  if (fields.dryPricePerQ != null) tags.push(`Dry Rate: ₹${fields.dryPricePerQ}/qtl`);
+  if (fields.dryKardaKgPerBag != null) tags.push(`Karda: ${fields.dryKardaKgPerBag} kg/bag`);
+  if (fields.dryTransportTotal != null) tags.push(`Transport: ₹${fields.dryTransportTotal}`);
+  if (fields.dryingCostPerQ != null) tags.push(`Drying: ₹${fields.dryingCostPerQ}/qtl`);
+  return tags;
+}
 
 export default function OfferParserPanel({
   cropId,
@@ -142,6 +156,8 @@ export default function OfferParserPanel({
     setTimeout(() => setAppliedFlash(false), 2500);
   };
 
+  const extractedTags = result ? formatExtractedTags(result.fields) : [];
+
   return (
     <section
       id="step-offer-audit"
@@ -149,19 +165,18 @@ export default function OfferParserPanel({
       className="bg-ledger-surface border border-ledger-border rounded-xl p-4 sm:p-5 shadow-sm"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs font-semibold text-ledger-forest">
-            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-ledger-forest text-white text-[11px]">
-              1
-            </span>
-            <span>STEP 1 · AI OFFER &amp; PARCHI (SALE SLIP) AUDITOR</span>
+        <div className="flex items-start gap-2.5">
+          <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-ledger-forest text-white text-xs font-bold shrink-0 mt-0.5">
+            1
+          </span>
+          <div>
+            <h2 id="offer-audit-heading" className="text-base sm:text-lg font-bold text-ledger-ink">
+              AI Offer &amp; Parchi (Sale Slip) Auditor
+            </h2>
+            <p className="text-xs sm:text-sm text-ledger-muted">
+              Paste a trader message, speak an offer, or scan a handwritten slip to extract terms and expose hidden karda cuts.
+            </p>
           </div>
-          <h2 id="offer-audit-heading" className="text-lg sm:text-xl font-bold text-ledger-ink mt-1">
-            Extract Trader Quote or Audit Handwritten Slip
-          </h2>
-          <p className="text-sm text-ledger-muted">
-            Paste a buyer message, dictate by voice, or upload a parchi photo. Gemini extracts numbers and flags hidden karda cuts.
-          </p>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -171,14 +186,14 @@ export default function OfferParserPanel({
               setPreviewImage(null);
               setQuoteText(SAMPLE_QUOTES[0]);
             }}
-            className="text-xs font-medium px-3 py-2 rounded-lg border border-ledger-border bg-ledger-bg hover:bg-ledger-surfaceAlt text-ledger-ink transition"
+            className="text-xs font-semibold px-3 py-2 rounded-lg border border-ledger-border bg-ledger-bg hover:bg-ledger-surfaceAlt text-ledger-ink transition min-h-[38px]"
           >
             Load Sample Quote
           </button>
           <button
             type="button"
             onClick={handleTrySampleParchi}
-            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-ledger-goldBg border border-ledger-gold/40 text-ledger-ink hover:bg-ledger-gold/20 transition"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg bg-ledger-goldBg border border-ledger-gold/40 text-ledger-ink hover:bg-ledger-gold/20 transition min-h-[38px]"
           >
             <Camera className="w-3.5 h-3.5 text-ledger-gold" />
             Scan Sample Handwritten Parchi
@@ -187,9 +202,8 @@ export default function OfferParserPanel({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        {/* Left input */}
         <div className="lg:col-span-7 space-y-3">
-          <label htmlFor="trader-quote-input" className="block text-xs font-semibold text-ledger-muted">
+          <label htmlFor="trader-quote-input" className="block text-xs font-semibold text-ledger-ink">
             Buyer / Trader Quote (English or Hinglish)
           </label>
           <textarea
@@ -208,7 +222,13 @@ export default function OfferParserPanel({
               disabled={loading}
               className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-ledger-forest text-white text-sm font-semibold hover:bg-ledger-forestSoft disabled:opacity-60 transition min-h-[44px]"
             >
-              {isOfflineEffective ? <WifiOff className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+              {loading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : isOfflineEffective ? (
+                <WifiOff className="w-4 h-4" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
               {loading ? 'Auditing...' : isOfflineEffective ? 'Parse Offline (0 Kbps)' : 'Audit with Gemini AI'}
             </button>
 
@@ -248,18 +268,18 @@ export default function OfferParserPanel({
               <img
                 src={previewImage.dataUrl}
                 alt="Uploaded or sample trader parchi slip preview"
-                className="w-28 h-20 object-cover rounded border border-ledger-border bg-white"
+                className="w-28 h-20 object-cover rounded border border-ledger-border bg-white shrink-0"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold text-ledger-ink">Parchi Slip Ready for Vision OCR</p>
+                <p className="text-xs font-semibold text-ledger-ink">Parchi Slip Ready for Vision Audit</p>
                 <p className="text-xs text-ledger-muted">
-                  Compressed for low-bandwidth 2G/3G upload. Click &ldquo;Audit with Gemini AI&rdquo; if not yet scanned.
+                  Compressed for 2G/3G networks. Moisture is read strictly from written slip text.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewImage(null)}
-                className="text-xs font-medium text-ledger-terracotta hover:underline px-2 py-1"
+                className="text-xs font-semibold text-ledger-terracotta hover:underline px-2 py-1"
               >
                 Remove
               </button>
@@ -274,19 +294,18 @@ export default function OfferParserPanel({
           )}
         </div>
 
-        {/* Right audit output */}
         <div className="lg:col-span-5 rounded-xl border border-ledger-border bg-ledger-bg p-3.5 flex flex-col justify-between">
           {!result ? (
-            <div className="text-sm text-ledger-muted space-y-2 my-auto py-4">
-              <p className="font-semibold text-ledger-ink">What NamiMandi checks automatically:</p>
+            <div className="text-sm text-ledger-muted space-y-2 my-auto py-3">
+              <p className="font-semibold text-ledger-ink">Automatic Slip &amp; Quote Checks</p>
               <ul className="space-y-1.5 text-xs list-disc pl-4">
                 <li>Extracts wet vs. dry rates, weight, and buyer moisture ceiling.</li>
-                <li>Converts hidden per-bag <strong>karda</strong> cuts (e.g., 1.5 kg/50 kg bag = 3% loss) into rupees.</li>
-                <li>Flags missing conditions before you haul grain to the yard.</li>
+                <li>Converts per-bag <strong>karda</strong> cuts into exact rupee losses.</li>
+                <li>Lists missing terms to verify before loading grain.</li>
               </ul>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold px-2 py-0.5 rounded bg-ledger-forest/10 text-ledger-forest">
                   {result.source === 'gemini' ? 'Gemini 2.5 Flash Audit' : 'Offline Heuristic Audit'}
@@ -294,14 +313,27 @@ export default function OfferParserPanel({
                 <button
                   type="button"
                   onClick={handleApply}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ledger-forest text-white text-xs font-semibold hover:bg-ledger-forestSoft transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ledger-forest text-white text-xs font-semibold hover:bg-ledger-forestSoft transition min-h-[34px]"
                 >
                   {appliedFlash ? <CheckCircle2 className="w-3.5 h-3.5" /> : <ArrowDownToLine className="w-3.5 h-3.5" />}
-                  {appliedFlash ? 'Applied to Calculator' : 'Apply to Calculator'}
+                  {appliedFlash ? 'Applied to Ledger' : 'Apply to Calculator'}
                 </button>
               </div>
 
               <p className="text-xs font-medium text-ledger-ink leading-relaxed">{result.extractedSummary}</p>
+
+              {extractedTags.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {extractedTags.map((tag) => (
+                    <span
+                      key={tag}
+                      className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded bg-white border border-ledger-border text-ledger-ink"
+                    >
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               {result.hiddenTraps?.length > 0 && (
                 <div className="p-2.5 rounded-lg bg-ledger-terracottaBg border border-ledger-terracotta/25 space-y-1">
