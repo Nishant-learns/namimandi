@@ -1,0 +1,16 @@
+{
+  "name": "NamiMandi — Grain Moisture-to-Money & Parchi Auditor",
+  "short_name": "NamiMandi",
+  "description": "Offline-resilient AI decision assistant for Bihar grain farmers to compare selling wet vs drying first, detect hidden karda deductions, and audit trader slips.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F5EE",
+  "theme_color": "#143325",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
